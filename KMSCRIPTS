@@ -1,0 +1,400 @@
+-- KM Hub v5 - GLOWING RED ESP OUTLINES
+-- Both draggable - All features working
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+local Camera = workspace.CurrentCamera
+
+-- Anti-Detection (UNCHANGED)
+local mt = getrawmetatable(game)
+local oldNamecall = mt.__namecall
+setreadonly(mt, false)
+mt.__namecall = function(self, ...)
+    local method = getnamecallmethod()
+    if method == "Kick" or (method == "FireServer" and (tostring(self):find("Report") or tostring(self):find("AntiCheat"))) then
+        return
+    end
+    return oldNamecall(self, ...)
+end
+setreadonly(mt, true)
+
+-- Variables
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "KMHub"
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+
+local Toggles = {Noclip = false, InfJump = false, ESP = false, ClickTP = false}
+local ESPBoxes = {}
+
+Mouse.Icon = ""
+
+-- GUI CREATION (UNCHANGED - 200x133px + BOTH DRAGGABLE)
+local ToggleButton = Instance.new("ImageButton")
+ToggleButton.Name = "ToggleButton"
+ToggleButton.Parent = ScreenGui
+ToggleButton.Size = UDim2.new(0, 40, 0, 40)
+ToggleButton.Position = UDim2.new(0, 10, 0.5, -20)
+ToggleButton.BackgroundColor3 = Color3.new(0, 0, 0)
+ToggleButton.BorderSizePixel = 0
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 8)
+ToggleCorner.Parent = ToggleButton
+
+local ToggleStroke = Instance.new("UIStroke")
+ToggleStroke.Color = Color3.new(1, 0, 0)
+ToggleStroke.Thickness = 2
+ToggleStroke.Parent = ToggleButton
+
+local ToggleLabel = Instance.new("TextLabel")
+ToggleLabel.Parent = ToggleButton
+ToggleLabel.BackgroundTransparency = 1
+ToggleLabel.Size = UDim2.new(1, 0, 1, 0)
+ToggleLabel.Font = Enum.Font.GothamBold
+ToggleLabel.Text = "KM"
+ToggleLabel.TextColor3 = Color3.new(1, 0, 0)
+ToggleLabel.TextScaled = true
+ToggleLabel.TextStrokeTransparency = 0
+ToggleLabel.TextStrokeColor3 = Color3.new(1, 1, 1)
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.Size = UDim2.new(0, 0, 0, 0)
+MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+MainFrame.BackgroundColor3 = Color3.new(0.08, 0.08, 0.08)
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = false
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.new(0.3, 0.3, 0.3)
+MainStroke.Thickness = 1.5
+MainStroke.Parent = MainFrame
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Name = "TitleBar"
+TitleBar.Parent = MainFrame
+TitleBar.BackgroundColor3 = Color3.new(0.18, 0.18, 0.18)
+TitleBar.Size = UDim2.new(1, 0, 0, 35)
+TitleBar.BorderSizePixel = 0
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 10)
+TitleCorner.Parent = TitleBar
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Parent = TitleBar
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Position = UDim2.new(0, 12, 0, 0)
+TitleLabel.Size = UDim2.new(1, -50, 1, 0)
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.Text = "KM HUB"
+TitleLabel.TextColor3 = Color3.new(1, 0.5, 0)
+TitleLabel.TextScaled = true
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Parent = TitleBar
+CloseButton.BackgroundColor3 = Color3.new(1, 0.2, 0.2)
+CloseButton.BorderSizePixel = 0
+CloseButton.Position = UDim2.new(1, -35, 0, 3)
+CloseButton.Size = UDim2.new(0, 32, 0, 28)
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.Text = "X"
+CloseButton.TextColor3 = Color3.new(1, 1, 1)
+CloseButton.TextScaled = true
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 6)
+CloseCorner.Parent = CloseButton
+
+local FeaturesFrame = Instance.new("ScrollingFrame")
+FeaturesFrame.Name = "Features"
+FeaturesFrame.Parent = MainFrame
+FeaturesFrame.BackgroundTransparency = 1
+FeaturesFrame.Position = UDim2.new(0, 10, 0, 40)
+FeaturesFrame.Size = UDim2.new(1, -20, 1, -65)
+FeaturesFrame.ScrollBarThickness = 4
+FeaturesFrame.ScrollBarImageColor3 = Color3.new(0.4, 0.4, 0.4)
+FeaturesFrame.CanvasSize = UDim2.new(0, 0, 0, 200)
+
+local FeaturesLayout = Instance.new("UIListLayout")
+FeaturesLayout.Parent = FeaturesFrame
+FeaturesLayout.Padding = UDim.new(0, 6)
+FeaturesLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Parent = MainFrame
+StatusLabel.BackgroundColor3 = Color3.new(0.12, 0.12, 0.12)
+StatusLabel.BorderSizePixel = 0
+StatusLabel.Position = UDim2.new(0, 10, 1, -25)
+StatusLabel.Size = UDim2.new(1, -20, 0, 22)
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.Text = "LOADED ✓"
+StatusLabel.TextColor3 = Color3.new(0, 1, 0)
+StatusLabel.TextScaled = true
+
+local StatusCorner = Instance.new("UICorner")
+StatusCorner.CornerRadius = UDim.new(0, 6)
+StatusCorner.Parent = StatusLabel
+
+-- Toggle Buttons
+local function CreateToggle(name, pos)
+    local btn = Instance.new("TextButton")
+    btn.Name = name
+    btn.Parent = FeaturesFrame
+    btn.BackgroundColor3 = Color3.new(0.22, 0.22, 0.22)
+    btn.BorderSizePixel = 0
+    btn.Size = UDim2.new(1, -10, 0, 38)
+    btn.Font = Enum.Font.GothamBold
+    btn.Text = name .. "\nOFF"
+    btn.TextColor3 = Color3.new(0.9, 0.9, 0.9)
+    btn.TextScaled = true
+    btn.LayoutOrder = pos
+    btn.TextYAlignment = Enum.TextYAlignment.Top
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 8)
+    btnCorner.Parent = btn
+    
+    local btnStroke = Instance.new("UIStroke")
+    btnStroke.Color = Color3.new(0.5, 0.5, 0.5)
+    btnStroke.Thickness = 1.5
+    btnStroke.Parent = btn
+    
+    return btn
+end
+
+local NoclipToggle = CreateToggle("NoClip", 1)
+local InfJumpToggle = CreateToggle("InfJump", 2)
+local ESPToggle = CreateToggle("ESP", 3)
+local ClickTPToggle = CreateToggle("ClickTP", 4)
+
+-- ANIMATIONS & TOGGLES (UNCHANGED)
+local OpenTween = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local CloseTween = TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+
+local function OpenGUI()
+    MainFrame.Visible = true
+    MainFrame.Size = UDim2.new(0, 0, 0, 0)
+    TweenService:Create(MainFrame, OpenTween, {Size = UDim2.new(0, 200, 0, 133)}):Play()
+end
+
+local function CloseGUI()
+    local closeT = TweenService:Create(MainFrame, CloseTween, {Size = UDim2.new(0, 0, 0, 0)})
+    closeT:Play()
+    closeT.Completed:Connect(function() MainFrame.Visible = false end)
+end
+
+-- NOCLIP & INFJUMP (UNCHANGED)
+local NoclipConn, InfJumpConn
+NoclipToggle.MouseButton1Click:Connect(function()
+    Toggles.Noclip = not Toggles.Noclip
+    NoclipToggle.Text = "NoClip\n" .. (Toggles.Noclip and "ON" or "OFF")
+    NoclipToggle.TextColor3 = Toggles.Noclip and Color3.new(0,1,0) or Color3.new(0.9,0.9,0.9)
+    NoclipToggle.BackgroundColor3 = Toggles.Noclip and Color3.new(0,0.3,0) or Color3.new(0.22,0.22,0.22)
+    
+    if Toggles.Noclip then
+        NoclipConn = RunService.Stepped:Connect(function()
+            if LocalPlayer.Character then
+                for _, part in pairs(LocalPlayer.Character:GetChildren()) do
+                    if part:IsA("BasePart") then part.CanCollide = false end
+                end
+            end
+        end)
+    else if NoclipConn then NoclipConn:Disconnect() end end
+end)
+
+InfJumpToggle.MouseButton1Click:Connect(function()
+    Toggles.InfJump = not Toggles.InfJump
+    InfJumpToggle.Text = "InfJump\n" .. (Toggles.InfJump and "ON" or "OFF")
+    InfJumpToggle.TextColor3 = Toggles.InfJump and Color3.new(0,1,0) or Color3.new(0.9,0.9,0.9)
+    InfJumpToggle.BackgroundColor3 = Toggles.InfJump and Color3.new(0,0.3,0) or Color3.new(0.22,0.22,0.22)
+    
+    if Toggles.InfJump then
+        InfJumpConn = UserInputService.JumpRequest:Connect(function()
+            if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+                LocalPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end)
+    else if InfJumpConn then InfJumpConn:Disconnect() end end
+end)
+
+-- CLICK TP (UNCHANGED)
+local ClickTPConn
+ClickTPToggle.MouseButton1Click:Connect(function()
+    Toggles.ClickTP = not Toggles.ClickTP
+    ClickTPToggle.Text = "ClickTP\n" .. (Toggles.ClickTP and "ON" or "OFF")
+    ClickTPToggle.TextColor3 = Toggles.ClickTP and Color3.new(0,1,0) or Color3.new(0.9,0.9,0.9)
+    ClickTPToggle.BackgroundColor3 = Toggles.ClickTP and Color3.new(0,0.3,0) or Color3.new(0.22,0.22,0.22)
+    
+    if Toggles.ClickTP then
+        Mouse.Icon = "rbxasset://textures\\GunCursor.png"
+        ClickTPConn = Mouse.Button1Down:Connect(function()
+            local target = Mouse.Target
+            if target and target.Parent:FindFirstChild("HumanoidRootPart") and target.Parent ~= LocalPlayer.Character then
+                local targetRoot = target.Parent.HumanoidRootPart
+                if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = targetRoot.CFrame * CFrame.new(0, 0, -2.5)
+                    StatusLabel.Text = "TP Complete!"
+                end
+            end
+        end)
+        StatusLabel.Text = "ClickTP Active"
+    else
+        if ClickTPConn then ClickTPConn:Disconnect() end
+        Mouse.Icon = ""
+        StatusLabel.Text = "LOADED ✓"
+    end
+end)
+
+-- GLOWING RED OUTLINE ESP (NEW - FULL BODY GLOW)
+local ESPRenderConn
+ESPToggle.MouseButton1Click:Connect(function()
+    Toggles.ESP = not Toggles.ESP
+    ESPToggle.Text = "ESP\n" .. (Toggles.ESP and "ON" or "OFF")
+    ESPToggle.TextColor3 = Toggles.ESP and Color3.new(0,1,0) or Color3.new(0.9,0.9,0.9)
+    ESPToggle.BackgroundColor3 = Toggles.ESP and Color3.new(0,0.3,0) or Color3.new(0.22,0.22,0.22)
+    
+    if Toggles.ESP then
+        -- Create multiple outline layers for thick glow effect
+        ESPRenderConn = RunService.RenderStepped:Connect(function()
+            for _, player in pairs(Players:GetPlayers()) do
+                if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    local character = player.Character
+                    local rootPart = character.HumanoidRootPart
+                    
+                    -- Check if on screen
+                    local screenPos, onScreen = Camera:WorldToViewportPoint(rootPart.Position)
+                    
+                    if onScreen then
+                        if not ESPBoxes[player] then
+                            ESPBoxes[player] = {
+                                outline1 = Drawing.new("Square"),
+                                outline2 = Drawing.new("Square"),
+                                outline3 = Drawing.new("Square")
+                            }
+                        end
+                        
+                        local esp = ESPBoxes[player]
+                        
+                        -- Get head and feet positions for full body height
+                        local headPos = character:FindFirstChild("Head") and Camera:WorldToViewportPoint(character.Head.Position + Vector3.new(0, 0.5, 0)) or screenPos
+                        local feetPos = Camera:WorldToViewportPoint(rootPart.Position - Vector3.new(0, 3.5, 0))
+                        
+                        local height = math.abs(headPos.Y - feetPos.Y)
+                        local width = height * 0.4
+                        
+                        local centerX = screenPos.X
+                        local centerY = (headPos.Y + feetPos.Y) / 2
+                        
+                        -- Layer 1: Thick outer glow (red)
+                        esp.outline1.Visible = true
+                        esp.outline1.Color = Color3.new(1, 0, 0)
+                        esp.outline1.Thickness = 5
+                        esp.outline1.Size = width + 10
+                        esp.outline1.Position = Vector2.new(centerX - (width + 10)/2, centerY - (height + 10)/2)
+                        
+                        -- Layer 2: Medium glow
+                        esp.outline2.Visible = true
+                        esp.outline2.Color = Color3.new(1, 0.2, 0.2)
+                        esp.outline2.Thickness = 3
+                        esp.outline2.Size = width + 6
+                        esp.outline2.Position = Vector2.new(centerX - (width + 6)/2, centerY - (height + 6)/2)
+                        
+                        -- Layer 3: Thin inner outline
+                        esp.outline3.Visible = true
+                        esp.outline3.Color = Color3.new(1, 0, 0)
+                        esp.outline3.Thickness = 1
+                        esp.outline3.Size = width + 2
+                        esp.outline3.Position = Vector2.new(centerX - (width + 2)/2, centerY - (height + 2)/2)
+                        
+                    else
+                        -- Hide off-screen
+                        if ESPBoxes[player] then
+                            for _, outline in pairs(ESPBoxes[player]) do
+                                outline.Visible = false
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+        StatusLabel.Text = "GLOWING RED ESP ON"
+    else
+        if ESPRenderConn then ESPRenderConn:Disconnect() end
+        for player, outlines in pairs(ESPBoxes) do
+            for _, outline in pairs(outlines) do
+                outline:Remove()
+            end
+        end
+        ESPBoxes = {}
+        StatusLabel.Text = "LOADED ✓"
+    end
+end)
+
+-- DRAGGING (BOTH KM BUTTON & MAIN GUI)
+local draggingMain, dragStartMain, startPosMain
+local draggingButton, dragStartButton, startPosButton
+
+-- Main GUI Dragging
+TitleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        draggingMain = true
+        dragStartMain = input.Position
+        startPosMain = MainFrame.Position
+    end
+end)
+
+TitleBar.InputChanged:Connect(function(input)
+    if draggingMain and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStartMain
+        MainFrame.Position = UDim2.new(startPosMain.X.Scale, startPosMain.X.Offset + delta.X, startPosMain.Y.Scale, startPosMain.Y.Offset + delta.Y)
+    end
+end)
+
+-- KM Button Dragging
+ToggleButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        draggingButton = true
+        dragStartButton = input.Position
+        startPosButton = ToggleButton.Position
+        
+        TweenService:Create(ToggleStroke, TweenInfo.new(0.1), {Thickness = 4}):Play()
+        wait(0.1)
+        TweenService:Create(ToggleStroke, TweenInfo.new(0.1), {Thickness = 2}):Play()
+    end
+end)
+
+ToggleButton.InputChanged:Connect(function(input)
+    if draggingButton and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStartButton
+        ToggleButton.Position = UDim2.new(startPosButton.X.Scale, startPosButton.X.Offset + delta.X, startPosButton.Y.Scale, startPosButton.Y.Offset + delta.Y)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then 
+        draggingMain = false
+        draggingButton = false
+    end
+end)
+
+-- TOGGLE GUI
+ToggleButton.MouseButton1Click:Connect(function()
+    if MainFrame.Visible then CloseGUI() else OpenGUI() end
+end)
+
+CloseButton.MouseButton1Click:Connect(CloseGUI)
+
+print("KM Hub v5 LOADED - GLOWING RED ESP OUTLINES!")
